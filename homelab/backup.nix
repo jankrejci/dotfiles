@@ -19,7 +19,7 @@
 #   - Two backup targets per service: local and remote
 #   - Local: /var/lib/borg-repos on the same machine, runs at HH:30
 #   - Remote: vpsfree server via SSH, runs at HH:00
-#   - Database dumps run as preHook before backup starts
+#   - Database dumps run as a dependency of the borg unit, before the snapshot
 #   - Success timestamps written to textfile collector for Prometheus metrics
 #
 # Monitoring:
@@ -47,6 +47,59 @@
   jobs = cfg.jobs;
   metricsDir = config.homelab.metricsDir;
 
+  # Borg reads the files one after another while the services keep writing,
+  # so an archive could hold a database that refers to a file it missed. On a
+  # host whose /var/lib is its own btrfs subvolume, each job reads a read-only
+  # snapshot instead, which freezes all files of a service at one instant.
+  snapshotSource =
+    config.fileSystems ? "/.snapshots"
+    && (config.fileSystems."/var/lib".fsType or null) == "btrfs";
+
+  # A snapshot of /var/lib holds only empty mount points where other
+  # filesystems are bind mounted below it, like immich's media folders on the
+  # data disk. Borg reads those live, which is safe for files written once.
+  bindMountsUnder = path:
+    lib.filter (fs: lib.hasPrefix "${path}/" fs.mountPoint && lib.elem "bind" fs.options)
+    (lib.attrValues config.fileSystems);
+
+  # The snapshot takes the place of the job's paths only in the namespace of
+  # its borg unit. Borg keeps reading /var/lib/<service>, so the archive paths,
+  # excludes and restore scripts stay the same as for live files.
+  mkSnapshotServices = jobName: paths: dumpUnits: let
+    snapDir = "/.snapshots/borg-${jobName}";
+    snapshotUnit = "borg-snapshot-${jobName}";
+    snapshotPaths = lib.filter (lib.hasPrefix "/var/lib/") paths;
+  in
+    lib.optionalAttrs (snapshotSource && snapshotPaths != []) {
+      ${snapshotUnit} = {
+        description = "Read-only snapshot of /var/lib for borg job ${jobName}";
+        # The dump is finished before the snapshot, so the archive never holds
+        # a database newer than the files beside it.
+        after = dumpUnits;
+        # Stops, and so deletes the snapshot, once the borg job has ended.
+        unitConfig.StopWhenUnneeded = true;
+        path = [pkgs.btrfs-progs];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStop = "${pkgs.btrfs-progs}/bin/btrfs subvolume delete ${snapDir}";
+        };
+        # A snapshot left behind by a crash would block the new one.
+        preStart = "[ ! -e ${snapDir} ] || btrfs subvolume delete ${snapDir}";
+        script = "btrfs subvolume snapshot -r /var/lib ${snapDir}";
+      };
+
+      "borgbackup-job-${jobName}" = {
+        requires = ["${snapshotUnit}.service"];
+        after = ["${snapshotUnit}.service"];
+        # systemd mounts shallower paths first, so the live bind mounts land on
+        # top of the snapshot.
+        serviceConfig.BindReadOnlyPaths =
+          map (p: "${snapDir}${lib.removePrefix "/var/lib" p}:${p}") snapshotPaths
+          ++ map (fs: "${fs.device}:${fs.mountPoint}") (lib.concatMap bindMountsUnder snapshotPaths);
+      };
+    };
+
   # Generate configuration for a single backup job
   mkJobConfig = job: let
     inherit (job) name paths excludes database service hour;
@@ -58,6 +111,18 @@
       echo "borg_backup_last_success_timestamp{name=\"${name}\",target=\"${target}\"} $(date +%s)" > ${metricsDir}/borg-${name}-${target}.prom.tmp
       mv ${metricsDir}/borg-${name}-${target}.prom.tmp ${metricsDir}/borg-${name}-${target}.prom
     '';
+
+    dumpUnits = lib.optional (database != null) "${name}-db-dump.service";
+    enabledTargets = lib.optional cfg.remote.enable "remote" ++ lib.optional cfg.local.enable "local";
+
+    # A dump or snapshot that fails keeps the borg unit from starting, which
+    # systemd does not count as a failure of the borg unit. The alerts
+    # therefore watch the units a job depends on as well.
+    # A job without a snapshot unit still lists its name, which matches no
+    # series and so never fires.
+    jobUnits = target:
+      lib.concatStringsSep "|"
+      (["borgbackup-job-${name}-${target}.service" "borg-snapshot-${name}-${target}.service"] ++ dumpUnits);
 
     commonBorgConfig = {
       inherit paths;
@@ -144,7 +209,6 @@
         }
         // lib.optionalAttrs (database != null) {
           paths = paths ++ [dbBackupDir];
-          preHook = "systemctl start ${name}-db-dump.service";
         };
     };
 
@@ -163,9 +227,22 @@
         }
         // lib.optionalAttrs (database != null) {
           paths = paths ++ [dbBackupDir];
-          preHook = "systemctl start ${name}-db-dump.service";
         };
     };
+
+    snapshotServices =
+      lib.optionalAttrs cfg.remote.enable (mkSnapshotServices "${name}-remote" paths dumpUnits)
+      // lib.optionalAttrs cfg.local.enable (mkSnapshotServices "${name}-local" paths dumpUnits);
+
+    # The dump is a dependency of the borg unit instead of a command in its
+    # preHook, because only a dependency can be ordered before the snapshot.
+    # Restored, an archive whose dump is older than its files has at worst a
+    # file the database does not know. The other order could restore a
+    # database row that points at a file the snapshot missed.
+    dumpDependencies = lib.genAttrs (map (target: "borgbackup-job-${name}-${target}") enabledTargets) (_: {
+      requires = dumpUnits;
+      after = dumpUnits;
+    });
 
     # Database dump service
     dbDumpServices = lib.optionalAttrs (database != null) {
@@ -193,7 +270,7 @@
     alerts = lib.flatten [
       (lib.optional cfg.local.enable {
         alert = "${capitalizedName}LocalBackupFailed";
-        expr = ''node_systemd_unit_state{name="borgbackup-job-${name}-local.service",state="failed",host="${hostName}"} > 0'';
+        expr = ''node_systemd_unit_state{name=~"${jobUnits "local"}",state="failed",host="${hostName}"} > 0'';
         labels = {
           severity = "critical";
           host = hostName;
@@ -203,7 +280,7 @@
       })
       (lib.optional cfg.remote.enable {
         alert = "${capitalizedName}RemoteBackupFailed";
-        expr = ''node_systemd_unit_state{name="borgbackup-job-${name}-remote.service",state="failed",host="${hostName}"} > 0'';
+        expr = ''node_systemd_unit_state{name=~"${jobUnits "remote"}",state="failed",host="${hostName}"} > 0'';
         labels = {
           severity = "critical";
           host = hostName;
@@ -314,7 +391,10 @@ in {
       mergeConfigs (jc: jc.borgJobsRemote)
       // mergeConfigs (jc: jc.borgJobsLocal);
 
-    systemd.services = mergeConfigs (jc: jc.dbDumpServices);
+    systemd.services = lib.mkMerge [
+      (mergeConfigs (jc: jc.dbDumpServices) // mergeConfigs (jc: jc.snapshotServices))
+      (mergeConfigs (jc: jc.dumpDependencies))
+    ];
 
     systemd.tmpfiles.rules = mergeConfigsLists (jc: jc.tmpfilesRules);
 
