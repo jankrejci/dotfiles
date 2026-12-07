@@ -161,6 +161,7 @@ in {
         # Media directories with setgid bit so uploaded files inherit jellyfin group
         "d /var/lib/jellyfin/media 2775 jellyfin jellyfin -"
         "d /var/lib/jellyfin/media/movies 2775 jellyfin jellyfin -"
+        "d /var/lib/jellyfin/media/tv 2775 jellyfin jellyfin -"
         # Config directory for branding.xml
         "d /var/lib/jellyfin/config 0750 jellyfin jellyfin -"
         # Plugin config directory for SSO-Auth.xml
