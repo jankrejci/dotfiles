@@ -634,15 +634,6 @@ in {
   # [workspace dots | window]  [clock  mpris]  [privacy dnd tray cpu mem net+vpn bt vol lang bat power]
   programs.waybar = {
     enable = true;
-    # Waybar 0.15 still sends the string form "dispatch workspace N" on a
-    # workspace click, which Hyprland 0.57 evaluates as invalid Lua. The patch
-    # sends the Lua dispatch form instead. Drop it once Waybar speaks that form.
-    # Only numbered and named workspaces are patched. A click on a special workspace
-    # still sends togglespecialworkspace as a string, which 0.57 rejects, but no
-    # special workspaces are configured.
-    package = pkgs.waybar.overrideAttrs (old: {
-      patches = (old.patches or []) ++ [./waybar-lua-dispatch.patch];
-    });
     systemd = {
       enable = true;
       targets = ["hyprland-session.target"];

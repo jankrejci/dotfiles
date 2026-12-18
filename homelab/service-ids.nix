@@ -7,7 +7,7 @@
 # its files need no change. See docs/server-failover.md.
 #
 # Users whose ID NixOS already fixes, such as postgres or hass, and services
-# with DynamicUser, such as prusa-obico, are not listed.
+# with DynamicUser, such as prusa-obico and ntfy-sh, are not listed.
 {
   config,
   lib,
@@ -72,12 +72,6 @@
       uid = 987;
       gid = 984;
       enable = cfg.jellyfin.enable;
-    }
-    {
-      name = "ntfy-sh";
-      uid = 990;
-      gid = 987;
-      enable = cfg.ntfy.enable;
     }
     {
       name = "acme";

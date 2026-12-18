@@ -33,7 +33,7 @@ in {
 
   # Plymouth boot splash configuration
   # Requirements:
-  # - boot.initrd.systemd.enable = true (set in disk-tpm-encryption.nix)
+  # - the systemd initrd, the only one since NixOS 26.11
   # - boot.initrd.kernelModules = ["amdgpu"] (set in hosts/framework.nix)
   #
   # Press Space/ESC during splash to show boot menu
@@ -45,7 +45,6 @@ in {
   # - sudo dmesg | grep -i drm                 # check graphics init
   boot = {
     consoleLogLevel = 0;
-    initrd.verbose = false;
     kernelParams = [
       "quiet"
       # Suppress all kernel messages except emergencies (0=emergency only)
@@ -331,7 +330,6 @@ in {
     fastfetch
     git
     sane-backends # scanner drivers
-    sane-frontends
     simple-scan # GUI scanning application
     probe-rs-tools
     uv # python package runner, used by Claude Code MCP servers

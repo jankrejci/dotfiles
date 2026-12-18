@@ -187,16 +187,12 @@ in {
   # here as the recovery path.
   boot.initrd.luks.devices."crypted" = {
     device = luksDevice;
-    preLVM = true;
     allowDiscards = true;
   };
 
   # Enable TMP support
   security.tpm2.enable = true;
-  boot.initrd.systemd = {
-    enable = true;
-    tpm2.enable = true;
-  };
+  boot.initrd.systemd.tpm2.enable = true;
 
   # The TPM is not always responsive by the time the initrd reaches the unseal,
   # so hold the unlock back for a moment.

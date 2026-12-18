@@ -462,7 +462,7 @@
   # Uses the nixpkgs rev locked by nixos-raspberrypi, not our own, so the
   # kernel, firmware, and vendor packages injected by inject-overlays match
   # what their CI pushed to nixos-raspberrypi.cachix.org. Both track
-  # nixos-26.05; building against our newer rev rebuilds all of it locally
+  # nixos-26.11; building against our newer rev rebuilds all of it locally
   # under emulation. Standard packages still resolve via cache.nixos.org.
   mkRpiSystem = hostName: host:
     inputs.nixos-raspberrypi.inputs.nixpkgs.lib.nixosSystem {
