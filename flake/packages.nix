@@ -56,6 +56,7 @@ in {
     scripts = import ../scripts {
       pkgs = pkgsWithOverlays;
       nixos-anywhere = inputs.nixos-anywhere.packages.${system}.nixos-anywhere;
+      inherit (inputs.self) nixosConfigurations;
     };
   in {
     # Use pkgs with overlays for this system

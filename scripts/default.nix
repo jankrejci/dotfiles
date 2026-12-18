@@ -2,11 +2,12 @@
 #
 # - deployment scripts: deploy-config, nixos-install
 # - image builders: build-sdcard, build-installer
-# - utilities: add-ssh-key, reenroll-netbird, reenroll-tpm, wifi-push
+# - utilities: add-ssh-key, reenroll-netbird, reenroll-tpm, sync-twin, wifi-push
 # - validation checks for nix flake check
 {
   pkgs,
   nixos-anywhere,
+  nixosConfigurations,
   ...
 }: let
   lib = import ./lib.nix {inherit pkgs;};
@@ -25,6 +26,7 @@ in {
   reenroll-netbird = callScript ./reenroll-netbird.nix;
   reenroll-tpm = callScript ./reenroll-tpm.nix;
   inject-borg-passphrase = callScript ./inject-borg-passphrase.nix;
+  sync-twin = callScriptWith {inherit nixosConfigurations;} ./sync-twin.nix;
   wifi-push = callScript ./wifi-push.nix;
 
   # Validate ssh-authorized-keys.conf is parseable
