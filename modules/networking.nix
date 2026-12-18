@@ -127,10 +127,13 @@ in {
       };
 
       networks = {
-        # Service IPs on dummy interface
+        # Service IPs on dummy interface. A /24 would put the whole range into
+        # the main table, which Netbird's routing rule consults first, so a
+        # host holding only some of the IPs, like m75q in standby, would send
+        # traffic for the twin's services into its own dummy interface.
         "30-services" = lib.mkIf hasServices {
           matchConfig.Name = "services";
-          address = map (ip: "${ip}/24") serviceIPs;
+          address = map (ip: "${ip}/32") serviceIPs;
           networkConfig.DHCP = "no";
         };
 
