@@ -45,14 +45,16 @@
   services = config.homelab.services;
   global = config.homelab.global;
   wrapperDir = config.security.wrapperDir;
-  hostname = config.networking.hostName;
   netbirdDir = ".local/netbird-user";
 
-  # Minimal profile JSON with correct interface name. Netbird fills in defaults
+  # Minimal profile JSON with the interface and port. Netbird fills in defaults
   # for missing fields and enriches the JSON after connecting.
   mkProfile = attrs:
     builtins.toJSON ({
+        # The daemon takes these only from the profile. The matching NB_
+        # variables set flags that only "up" has, so "service run" ignores them.
         WgIface = services.netbird.interface;
+        WgPort = services.netbird.port.wireguard;
         # Detect network changes after suspend/resume and trigger reconnection.
         # Defaults to false on Linux, causing stale keepalive timeouts.
         NetworkMonitor = true;
@@ -99,7 +101,7 @@ in {
 
   config = {
     # The self-hosted Netbird instance is the default profile.
-    # Sets WgIface to match NB_INTERFACE_NAME so stored config is consistent.
+    # The profile sets the interface and port the daemon uses.
     homelab.netbird-user.profiles = lib.mkDefault {
       default = mkProfile {
         ManagementURL = mkManagementUrl "api.${global.domain}";
@@ -146,8 +148,6 @@ in {
       wantedBy = ["graphical-session.target"];
 
       environment = {
-        NB_INTERFACE_NAME = services.netbird.interface;
-        NB_WIREGUARD_PORT = toString services.netbird.port.wireguard;
         NB_LOG_LEVEL = "info";
         # Store state and logs in user directory instead of /var/lib/netbird
         NB_STATE_DIR = "%h/${netbirdDir}";
@@ -158,11 +158,12 @@ in {
         Type = "simple";
         # No --config flag: the daemon derives config path from NB_STATE_DIR.
         # Profile system expects default profile at $NB_STATE_DIR/default.json.
+        # No --hostname either: since 0.84 only "up" and "login" accept it, and
+        # the peer name already defaults to the system hostname.
         ExecStart = lib.concatStringsSep " " [
           "${wrapperDir}/netbird-user-daemon"
           "service run"
           "--daemon-addr unix://%t/netbird-user/sock"
-          "--hostname ${hostname}"
         ];
         Restart = "on-failure";
         RestartSec = 5;
