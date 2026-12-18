@@ -202,11 +202,21 @@ in {
     # Management server: the Netbird control plane
     services.netbird.server.management = {
       enable = true;
-      # Netbird comes from unstable on every host. Stable 26.05 ships 0.71.4,
-      # ten minor releases older than the version that already migrated the
-      # management store, so stable would mean a downgrade of the control
-      # plane. Clients and servers all take the same set so peers and the
-      # control plane move to a new release together.
+      # Management comes from unstable like every other Netbird component, so
+      # peers and the control plane move to a new release together. Going back
+      # to stable would also downgrade the control plane against a store that
+      # 0.85.1 has already migrated.
+      #
+      # Every network resource needs its own access policy that names the
+      # resource directly as the destination. A policy that reaches a resource
+      # through a group, such as Default from All to All, sends no Networks to
+      # any peer. The nixpkgs builds use Go 1.27, where management's network map
+      # loader no longer decodes the resources column of a group, in
+      # struct_helpers.go of management/internals/network_map_db. It logs no
+      # error, and stable 0.82.0 fails the same way as unstable 0.85.1.
+      #
+      # A new resource therefore needs a new policy in the dashboard. Check
+      # with `netbird networks list` on a client that it shows up.
       package = pkgs.unstable.netbird-management;
       domain = apiDomain;
       port = cfg.port.management;
