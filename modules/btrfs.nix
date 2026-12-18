@@ -57,6 +57,22 @@ in {
       };
     })
 
+    # A copy of the service state on a second disk, so losing the system disk
+    # does not lose /var/lib. It replaces the local borg repositories, which
+    # sat on the data disk for the same reason. The first send is full, the
+    # following ones only carry the changes since the previous snapshot.
+    (lib.mkIf (config.fileSystems ? "/.snapshots" && config.fileSystems ? "${dataDir}/.snapshots") {
+      services.btrbk.instances.btrbk.settings = {
+        # The default keeps every received snapshot forever.
+        target_preserve_min = "latest";
+        target_preserve = "48h 14d 8w 12m";
+        volume."/".subvolume."var/lib".target = "${dataDir}/.snapshots/var-lib";
+      };
+
+      # btrbk refuses to send into a directory that does not exist.
+      systemd.tmpfiles.rules = ["d ${dataDir}/.snapshots/var-lib 0700 root root -"];
+    })
+
     (lib.mkIf hasBtrfs {
       # The module picks one mount per device by itself, so the subvolumes of
       # one filesystem are scrubbed once. With a single disk a scrub repairs
