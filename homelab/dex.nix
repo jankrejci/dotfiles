@@ -73,6 +73,8 @@
   ...
 }: let
   cfg = config.homelab.dex;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -223,8 +225,10 @@ in {
       }
       // clientSecrets;
 
+    homelab.activeUnits = ["dex.service"];
+
     # Register IP for services dummy interface
-    homelab.serviceIPs = [cfg.ip];
+    homelab.serviceIPs = lib.mkIf active [cfg.ip];
     networking.hosts.${cfg.ip} = [dexDomain];
 
     # Allow HTTPS on VPN and WG tunnel interfaces
@@ -372,14 +376,14 @@ in {
     # Dex metrics via unified metrics proxy
     services.nginx.virtualHosts."metrics".locations."/metrics/dex".proxyPass = "http://127.0.0.1:${toString cfg.port.metrics}/metrics";
 
-    homelab.scrapeTargets = [
+    homelab.scrapeTargets = lib.mkIf active [
       {
         job = "dex";
         metricsPath = "/metrics/dex";
       }
     ];
 
-    homelab.alerts.dex = [
+    homelab.alerts.dex = lib.mkIf active [
       {
         alert = "DexDown";
         expr = ''up{job="dex"} == 0'';
@@ -392,7 +396,7 @@ in {
       }
     ];
 
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Dex";
         script = pkgs.writeShellApplication {

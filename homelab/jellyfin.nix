@@ -21,6 +21,8 @@
   ...
 }: let
   cfg = config.homelab.jellyfin;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -119,8 +121,10 @@ in {
         owner = "jellyfin";
       };
 
+      homelab.activeUnits = ["jellyfin.service"];
+
       # Register IP for services dummy interface
-      homelab.serviceIPs = [cfg.ip];
+      homelab.serviceIPs = lib.mkIf active [cfg.ip];
       networking.hosts.${cfg.ip} = [jellyfinDomain];
 
       # Allow HTTPS on VPN interface
@@ -219,7 +223,7 @@ in {
       };
 
       # Alert rules for jellyfin
-      homelab.alerts.jellyfin = [
+      homelab.alerts.jellyfin = lib.mkIf active [
         {
           alert = "JellyfinDown";
           expr = ''node_systemd_unit_state{name="jellyfin.service",state="active",host="${config.homelab.host.hostName}"} == 0'';
@@ -232,7 +236,7 @@ in {
         }
       ];
 
-      homelab.dashboardEntries = [
+      homelab.dashboardEntries = lib.mkIf active [
         {
           name = "Jellyfin";
           url = "https://${jellyfinDomain}";
@@ -240,7 +244,7 @@ in {
         }
       ];
 
-      homelab.healthChecks = [
+      homelab.healthChecks = lib.mkIf active [
         {
           name = "Jellyfin";
           script = pkgs.writeShellApplication {

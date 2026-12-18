@@ -9,6 +9,8 @@
   ...
 }: let
   cfg = config.homelab.zigbee2mqtt;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   mosquittoCfg = config.homelab.mosquitto;
   global = config.homelab.global;
   services = config.homelab.services;
@@ -51,8 +53,10 @@ in {
       }
     ];
 
+    homelab.activeUnits = ["zigbee2mqtt.service"];
+
     # Register IP for services dummy interface
-    homelab.serviceIPs = [cfg.ip];
+    homelab.serviceIPs = lib.mkIf active [cfg.ip];
     networking.hosts.${cfg.ip} = [z2mDomain];
 
     # Firewall: allow HTTPS on VPN interface
@@ -125,7 +129,7 @@ in {
     };
 
     # Dashboard entry
-    homelab.dashboardEntries = [
+    homelab.dashboardEntries = lib.mkIf active [
       {
         name = "Zigbee2MQTT";
         url = "https://${z2mDomain}";
@@ -145,7 +149,7 @@ in {
     ];
 
     # Health check
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Zigbee2mqtt";
         script = pkgs.writeShellApplication {
@@ -160,7 +164,7 @@ in {
     ];
 
     # Alert
-    homelab.alerts.zigbee2mqtt = [
+    homelab.alerts.zigbee2mqtt = lib.mkIf active [
       {
         alert = "Zigbee2mqttDown";
         expr = ''node_systemd_unit_state{name="zigbee2mqtt.service",state="active",host="${config.homelab.host.hostName}"} == 0'';

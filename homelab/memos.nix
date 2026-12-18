@@ -10,6 +10,8 @@
   ...
 }: let
   cfg = config.homelab.memos;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -74,8 +76,10 @@ in {
         }
       ];
 
+      homelab.activeUnits = ["memos.service"];
+
       # Register IP for services dummy interface
-      homelab.serviceIPs = [cfg.ip];
+      homelab.serviceIPs = lib.mkIf active [cfg.ip];
       networking.hosts.${cfg.ip} = [memosDomain];
 
       # Firewall: allow HTTPS on VPN interface
@@ -129,7 +133,7 @@ in {
 
     # Alert and health check
     {
-      homelab.dashboardEntries = [
+      homelab.dashboardEntries = lib.mkIf active [
         {
           name = "Memos";
           url = "https://${memosDomain}";
@@ -137,7 +141,7 @@ in {
         }
       ];
 
-      homelab.alerts.memos = [
+      homelab.alerts.memos = lib.mkIf active [
         {
           alert = "MemosDown";
           expr = ''node_systemd_unit_state{name="memos.service",state="active",host="${config.homelab.host.hostName}"} == 0'';
@@ -150,7 +154,7 @@ in {
         }
       ];
 
-      homelab.healthChecks = [
+      homelab.healthChecks = lib.mkIf active [
         {
           name = "Memos";
           script = pkgs.writeShellApplication {

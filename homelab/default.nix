@@ -43,6 +43,7 @@
     ./serial-bridge.nix
     ./service-ids.nix
     ./sso-proxy.nix
+    ./standby.nix
     ./tunnel.nix
     ./vaultwarden.nix
     ./watchdog.nix

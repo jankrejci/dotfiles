@@ -13,6 +13,8 @@
   ...
 }: let
   cfg = config.homelab.prusa-obico;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
 
   # Ports come from the printer host so the two sides cannot drift apart.
   printerConfig = inputs.self.nixosConfigurations.${cfg.printerHost}.config.homelab;
@@ -219,7 +221,9 @@ in {
 
     services.nginx.virtualHosts."metrics".locations."/metrics/prusa-obico".proxyPass = "http://127.0.0.1:${toString cfg.port.http}/metrics";
 
-    homelab.scrapeTargets = [
+    homelab.activeUnits = ["prusa-obico.service" "janus-obico.service"];
+
+    homelab.scrapeTargets = lib.mkIf active [
       {
         job = "prusa-obico";
         metricsPath = "/metrics/prusa-obico";
@@ -229,7 +233,7 @@ in {
     # A lost link leaves a print unwatched even while the bridge runs, so both
     # links alert, not just the service itself. The printer is off between
     # prints, so its link alerts only when it drops during a print.
-    homelab.alerts.prusa-obico = [
+    homelab.alerts.prusa-obico = lib.mkIf active [
       {
         alert = "PrusaObicoDown";
         expr = ''up{job="prusa-obico"} == 0'';
@@ -294,7 +298,7 @@ in {
       }
     ];
 
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Prusa Obico";
         script = pkgs.writeShellApplication {

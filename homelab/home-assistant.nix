@@ -20,6 +20,8 @@
   ...
 }: let
   cfg = config.homelab.home-assistant;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -65,8 +67,11 @@ in {
       }
     ];
 
+    # nixpkgs adds a target that is wanted at boot and wants the service itself.
+    homelab.activeUnits = ["home-assistant.service" "home-assistant.target"];
+
     # Register IP for services dummy interface
-    homelab.serviceIPs = [cfg.ip];
+    homelab.serviceIPs = lib.mkIf active [cfg.ip];
     networking.hosts.${cfg.ip} = [haDomain];
 
     # Firewall: allow HTTPS on VPN interface
@@ -155,7 +160,7 @@ in {
     };
 
     # Dashboard entry
-    homelab.dashboardEntries = [
+    homelab.dashboardEntries = lib.mkIf active [
       {
         name = "HomeAssistant";
         url = "https://${haDomain}";
@@ -164,7 +169,7 @@ in {
     ];
 
     # Prometheus scrape target for HA metrics
-    homelab.scrapeTargets = [
+    homelab.scrapeTargets = lib.mkIf active [
       {
         job = "home-assistant";
         metricsPath = "/metrics/home-assistant";
@@ -175,7 +180,7 @@ in {
     services.nginx.virtualHosts."metrics".locations."/metrics/home-assistant".proxyPass = "http://127.0.0.1:${toString cfg.port}/api/prometheus";
 
     # Health check
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Home Assistant";
         script = pkgs.writeShellApplication {
@@ -190,7 +195,7 @@ in {
     ];
 
     # Alert
-    homelab.alerts.home-assistant = [
+    homelab.alerts.home-assistant = lib.mkIf active [
       {
         alert = "HomeAssistantDown";
         expr = ''node_systemd_unit_state{name="home-assistant.service",state="active",host="${config.homelab.host.hostName}"} == 0'';

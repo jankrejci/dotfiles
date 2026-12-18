@@ -402,10 +402,12 @@ in {
       [pkgs.borgbackup]
       ++ mergeConfigsLists (jc: jc.restoreScripts);
 
+    homelab.activeUnits = map (name: "borgbackup-job-${name}.timer") (lib.attrNames config.services.borgbackup.jobs);
+
     homelab.alerts =
-      lib.optionalAttrs (mergeConfigsLists (jc: jc.alerts) != [])
+      lib.optionalAttrs (!config.homelab.standby && mergeConfigsLists (jc: jc.alerts) != [])
       {"backup" = mergeConfigsLists (jc: jc.alerts);};
 
-    homelab.healthChecks = mergeConfigsLists (jc: jc.healthChecks);
+    homelab.healthChecks = lib.mkIf (!config.homelab.standby) (mergeConfigsLists (jc: jc.healthChecks));
   };
 }
