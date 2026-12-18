@@ -93,8 +93,8 @@ in {
   programs.rofi = {
     enable = true;
     package = pkgs.rofi;
-    terminal = "alacritty";
-    extraConfig = {
+    settings = {
+      terminal = "alacritty";
       show-icons = true;
       icon-theme = "Adwaita";
       scroll-method = 1;

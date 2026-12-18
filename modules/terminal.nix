@@ -36,6 +36,11 @@
   programs.nushell = {
     enable = true;
     package = pkgs.unstable.nushell;
+    # home-manager 26.11 loads home.sessionVariables into nushell by default,
+    # but only for a home.stateVersion of 26.11 or later. Stating the old
+    # default keeps the release upgrade from also changing the shell's
+    # environment, and silences the warning that asks for a choice.
+    loadSessionVariables = false;
     extraConfig = ''
       $env.config = {
         completions: {

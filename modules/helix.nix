@@ -245,7 +245,7 @@
     };
 in {
   home.packages = with pkgs; [
-    ltex-ls # spell check language server
+    ltex-ls-plus # spell check language server
     bash-language-server # bash language server
     python313Packages.python-lsp-server # python LSP server
     python313Packages.pylsp-mypy
@@ -348,7 +348,7 @@ in {
           environment.RUST_LOG = "info";
           config.diagnosticSeverity = "Help";
         };
-        ltex-ls = {
+        ltex-ls-plus = {
           config = {
             ltex.enabled = [
               "markdown"

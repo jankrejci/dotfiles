@@ -39,6 +39,7 @@ in {
   home.file.".config/wpaperd/${config.colorScheme.themeName}-light.png".source = lightWallpaper;
 
   home.pointerCursor = {
+    enable = true;
     name = "capitaine-cursors";
     package = pkgs.capitaine-cursors;
     size = 24;

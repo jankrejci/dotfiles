@@ -193,9 +193,8 @@ in {
   # Keep the journal across reboots so a cold-boot failure or a service that
   # only misbehaves on startup still leaves a trail once someone looks. A
   # volatile journal is kinder to the SD card but discards exactly the boot
-  # that needs explaining. Storage is set through its option because
-  # restating it in extraConfig wrote the key twice into journald.conf.
-  services.journald.storage = "persistent";
+  # that needs explaining.
+  services.journald.settings.Journal.Storage = "persistent";
 
   # Persistence alone still loses the interesting part. journald flushes on
   # its own five minute timer, so a board that locks up or browns out takes
@@ -203,10 +202,10 @@ in {
   # but coredumps. These boards fail that way often enough that the log tail
   # is worth more than the spared SD card writes, and the size cap keeps the
   # journal from growing without bound.
-  services.journald.extraConfig = ''
-    SystemMaxUse=256M
-    SyncIntervalSec=30s
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "256M";
+    SyncIntervalSec = "30s";
+  };
 
   # Even a synced journal starts too late to explain a boot that dies before
   # userspace. Nothing writes to the card until systemd mounts the root

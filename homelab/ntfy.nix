@@ -76,20 +76,14 @@ in {
         auth-default-access = "read-only";
         # Grafana user can publish via token, everyone else can read
         auth-file = "/var/lib/ntfy-sh/user.db";
-        # Template directory for custom webhook formatting
-        template-dir = "/var/lib/ntfy-sh/templates";
+        # Webhook templates for the prometheus alerts. They are read straight
+        # from the store, because the dynamic user does not exist yet when
+        # tmpfiles would have to create a directory for it.
+        template-dir = "${../assets/ntfy}";
         # Expose Prometheus metrics on 127.0.0.1 only
         metrics-listen-http = "127.0.0.1:${toString cfg.port.metrics}";
       };
     };
-
-    # Install webhook templates for Prometheus alerts
-    systemd.tmpfiles.rules = [
-      "d /var/lib/ntfy-sh/templates 0755 ntfy-sh ntfy-sh -"
-      "L+ /var/lib/ntfy-sh/templates/prometheus-host.yml - - - - ${../assets/ntfy/prometheus-host.yml}"
-      "L+ /var/lib/ntfy-sh/templates/prometheus-service.yml - - - - ${../assets/ntfy/prometheus-service.yml}"
-      "L+ /var/lib/ntfy-sh/templates/default.yml - - - - ${../assets/ntfy/default.yml}"
-    ];
 
     services.nginx.virtualHosts.${ntfyDomain} = {
       listenAddresses = [cfg.ip];
