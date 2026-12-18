@@ -28,12 +28,14 @@
     )
     config.homelab.hosts
   );
-  allEntries = lib.flatten (
+  # The twin servers register the same entries for the services they both
+  # run, and a tile per host would show the service twice.
+  allEntries = lib.unique (lib.flatten (
     map (
       name: allConfigs.${name}.config.homelab.dashboardEntries or []
     )
     nixosHostNames
-  );
+  ));
 
   # Sort entries alphabetically by name
   sortedEntries = lib.sort (a: b: a.name < b.name) allEntries;
