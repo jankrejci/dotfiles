@@ -22,6 +22,19 @@ in {
       interface = services.netbird.interface;
     };
 
+    # systemd-networkd deletes routing rules it did not create whenever it
+    # restarts, which a deploy changing the network config does. Netbird's
+    # fwmark rules then vanish and the routed service subnets go out the
+    # default gateway until Netbird restarts. Same fix as in netbird-user.nix,
+    # keep the two in step.
+    # See: https://github.com/netbirdio/netbird/issues/4578
+    environment.etc."systemd/networkd.conf.d/10-netbird.conf".text = ''
+      [Network]
+      ManageForeignRoutes=false
+      ManageForeignRoutingPolicyRules=false
+      ManageForeignNextHops=false
+    '';
+
     # Add capability to bind to port 53 for Netbird DNS
     systemd.services.netbird-homelab.serviceConfig.AmbientCapabilities = [
       "CAP_NET_ADMIN"
