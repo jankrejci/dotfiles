@@ -155,12 +155,14 @@ in {
       )
       config.homelab.hosts
     );
-    allClients = lib.flatten (
+    # The twin servers register the same clients for the services they both
+    # run, and dex refuses a client ID that appears twice.
+    allClients = lib.unique (lib.flatten (
       map (
         name: allConfigs.${name}.config.homelab.dex.clients
       )
       nixosHostNames
-    );
+    ));
 
     # Non-public clients need dex-side secret declarations
     secretClients = builtins.filter (c: !c.public) allClients;
