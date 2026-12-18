@@ -33,6 +33,7 @@
   domain = global.domain;
   metricsPort = toString services.metrics.port;
   promDomain = "${cfg.subdomain}.${domain}";
+  ntfyDomain = "${config.homelab.ntfy.subdomain}.${domain}";
 in {
   options.homelab.prometheus = {
     enable = lib.mkOption {
@@ -74,13 +75,6 @@ in {
   config = lib.mkIf cfg.enable (let
     myHostName = config.homelab.host.hostName;
   in {
-    assertions = [
-      {
-        assertion = config.homelab.ntfy.enable;
-        message = "homelab.prometheus requires homelab.ntfy.enable = true for alertmanager notifications";
-      }
-    ];
-
     # Ntfy token for alertmanager webhook authentication
     age.secrets.ntfy-token = {
       rekeyFile = ../secrets/ntfy-token.age;
@@ -247,7 +241,10 @@ in {
             inherit name;
             webhook_configs = [
               {
-                url = "http://127.0.0.1:${toString config.homelab.ntfy.port.ntfy}/grafana-alerts?template=${template}";
+                # By name rather than localhost, so a host without ntfy, like
+                # m75q in standby, notifies the ntfy that the phone subscribes
+                # to. On the host running ntfy the name resolves to itself.
+                url = "https://${ntfyDomain}/grafana-alerts?template=${template}";
                 send_resolved = true;
                 http_config = {
                   authorization = {
