@@ -1,6 +1,7 @@
 # btrfs maintenance for every host with a btrfs filesystem
 #
-# - hourly read-only snapshots on hosts with the @snapshots subvolume
+# - hourly read-only snapshots on hosts with the @snapshots subvolume, and
+#   on the data disk where it has one
 # - monthly scrub that verifies every block against its checksum
 # - alert on device errors, which a scrub or a normal read records
 #
@@ -13,6 +14,7 @@
 }: let
   hasBtrfs = lib.any (fs: fs.fsType == "btrfs") (lib.attrValues config.fileSystems);
   hostName = config.homelab.host.hostName;
+  dataDir = config.homelab.dataDisk.dir;
 in {
   config = lib.mkMerge [
     # Only the root layout of disk-root-filesystem.nix has the @snapshots
@@ -38,6 +40,19 @@ in {
               "var/lib".snapshot_name = "var-lib";
             };
           };
+        };
+      };
+    })
+
+    # The data disk is a filesystem of its own, so its subvolumes need a
+    # snapshot directory on that disk. Only a host that declares it, like m75q
+    # through disko, gets these snapshots.
+    (lib.mkIf (config.fileSystems ? "${dataDir}/.snapshots") {
+      services.btrbk.instances.btrbk.settings.volume.${dataDir} = {
+        snapshot_dir = ".snapshots";
+        subvolume = {
+          immich = {};
+          jellyfin = {};
         };
       };
     })

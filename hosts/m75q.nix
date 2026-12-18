@@ -49,6 +49,12 @@ in {
                 mountpoint = "/mnt/data/borg-repos";
                 inherit mountOptions;
               };
+              # btrbk keeps the snapshots of this disk here, see
+              # modules/btrfs.nix. A snapshot must stay on its own filesystem.
+              "@snapshots" = {
+                mountpoint = "/mnt/data/.snapshots";
+                inherit mountOptions;
+              };
             };
           };
         };
