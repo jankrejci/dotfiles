@@ -60,14 +60,8 @@ in {
       services.https.port
     ];
 
-    # Unstable for the template hardening. Stable 26.05 ships 2.26.0, which
-    # predates the fixes in 2.26.3 and 2.27.0 against templates exhausting CPU
-    # and memory, and the topics here render messages through templates.
-    # Stable would also mean a downgrade: 2.26.0 refuses to open the newer
-    # user and cache schemas without resetting their version numbers by hand.
     services.ntfy-sh = {
       enable = true;
-      package = pkgs.unstable.ntfy-sh;
       settings = {
         # Listen on 127.0.0.1 only, accessed via nginx proxy (defense in depth)
         listen-http = "127.0.0.1:${toString cfg.port.ntfy}";
