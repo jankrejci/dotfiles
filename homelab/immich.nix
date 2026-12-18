@@ -11,6 +11,8 @@
   ...
 }: let
   cfg = config.homelab.immich;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -164,8 +166,10 @@ in {
         owner = "immich";
       };
 
+      homelab.activeUnits = ["immich-server.service" "immich-machine-learning.service"];
+
       # Register IP for services dummy interface
-      homelab.serviceIPs = [cfg.ip];
+      homelab.serviceIPs = lib.mkIf active [cfg.ip];
       networking.hosts.${cfg.ip} = [immichDomain];
 
       # Allow HTTPS on VPN interface (nginx proxies to Immich for both web and mobile)
@@ -245,7 +249,7 @@ in {
       };
 
       # Scrape targets for prometheus
-      homelab.scrapeTargets = [
+      homelab.scrapeTargets = lib.mkIf active [
         {
           job = "immich";
           metricsPath = "/metrics/immich";
@@ -257,7 +261,7 @@ in {
       ];
 
       # Alert rules for immich service
-      homelab.alerts.immich = [
+      homelab.alerts.immich = lib.mkIf active [
         {
           alert = "ImmichDown";
           expr = ''up{job="immich"} == 0'';
@@ -280,7 +284,7 @@ in {
         }
       ];
 
-      homelab.dashboardEntries = [
+      homelab.dashboardEntries = lib.mkIf active [
         {
           name = "Immich";
           url = "https://${immichDomain}";
@@ -288,7 +292,7 @@ in {
         }
       ];
 
-      homelab.healthChecks = [
+      homelab.healthChecks = lib.mkIf active [
         {
           name = "Immich";
           script = pkgs.writeShellApplication {

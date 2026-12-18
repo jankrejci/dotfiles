@@ -10,6 +10,8 @@
   ...
 }: let
   cfg = config.homelab.ntfy;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -47,8 +49,10 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.activeUnits = ["ntfy-sh.service"];
+
     # Register IP for services dummy interface
-    homelab.serviceIPs = [cfg.ip];
+    homelab.serviceIPs = lib.mkIf active [cfg.ip];
     networking.hosts.${cfg.ip} = [ntfyDomain];
 
     # Allow HTTPS on VPN interface only
@@ -101,7 +105,7 @@ in {
     # Ntfy metrics via unified metrics proxy
     services.nginx.virtualHosts."metrics".locations."/metrics/ntfy".proxyPass = "http://127.0.0.1:${toString cfg.port.metrics}/metrics";
 
-    homelab.scrapeTargets = [
+    homelab.scrapeTargets = lib.mkIf active [
       {
         job = "ntfy";
         metricsPath = "/metrics/ntfy";
@@ -112,7 +116,7 @@ in {
     # Bootstrap limitation: NtfyDown alert routes through ntfy itself, so it
     # cannot fire when ntfy is actually down. The watchdog email path on vpsfree
     # covers this case independently.
-    homelab.alerts.ntfy = [
+    homelab.alerts.ntfy = lib.mkIf active [
       {
         alert = "NtfyDown";
         expr = ''up{job="ntfy"} == 0'';
@@ -125,7 +129,7 @@ in {
       }
     ];
 
-    homelab.dashboardEntries = [
+    homelab.dashboardEntries = lib.mkIf active [
       {
         name = "Ntfy";
         url = "https://${ntfyDomain}";
@@ -134,7 +138,7 @@ in {
     ];
 
     # Health check
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Ntfy";
         script = pkgs.writeShellApplication {

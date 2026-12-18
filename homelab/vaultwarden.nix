@@ -11,6 +11,8 @@
   ...
 }: let
   cfg = config.homelab.vaultwarden;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -73,8 +75,10 @@ in {
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
     {
+      homelab.activeUnits = ["vaultwarden.service"];
+
       # Register IP for services dummy interface
-      homelab.serviceIPs = [cfg.ip];
+      homelab.serviceIPs = lib.mkIf active [cfg.ip];
       networking.hosts.${cfg.ip} = [vaultDomain];
 
       # Firewall: allow HTTPS on VPN interface
@@ -161,7 +165,7 @@ in {
 
     # Alert and health check
     {
-      homelab.dashboardEntries = [
+      homelab.dashboardEntries = lib.mkIf active [
         {
           name = "Vaultwarden";
           url = "https://${vaultDomain}";
@@ -169,7 +173,7 @@ in {
         }
       ];
 
-      homelab.alerts.vaultwarden = [
+      homelab.alerts.vaultwarden = lib.mkIf active [
         {
           alert = "VaultwardenDown";
           expr = ''node_systemd_unit_state{name="vaultwarden.service",state="active",host="${config.homelab.host.hostName}"} == 0'';
@@ -182,7 +186,7 @@ in {
         }
       ];
 
-      homelab.healthChecks = [
+      homelab.healthChecks = lib.mkIf active [
         {
           name = "Vaultwarden";
           script = pkgs.writeShellApplication {

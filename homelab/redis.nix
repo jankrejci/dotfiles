@@ -10,6 +10,8 @@
   ...
 }: let
   cfg = config.homelab.redis;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
 in {
   options.homelab.redis = {
     enable = lib.mkOption {
@@ -36,8 +38,10 @@ in {
     # Metrics endpoint
     services.nginx.virtualHosts."metrics".locations."/metrics/redis".proxyPass = "http://127.0.0.1:9121/metrics";
 
+    homelab.activeUnits = ["redis.service"];
+
     # Scrape target
-    homelab.scrapeTargets = [
+    homelab.scrapeTargets = lib.mkIf active [
       {
         job = "redis";
         metricsPath = "/metrics/redis";
@@ -45,7 +49,7 @@ in {
     ];
 
     # Alert
-    homelab.alerts.redis = [
+    homelab.alerts.redis = lib.mkIf active [
       {
         alert = "RedisDown";
         expr = ''redis_up{job="redis",host="${config.homelab.host.hostName}"} == 0'';
@@ -59,7 +63,7 @@ in {
     ];
 
     # Health check
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Redis";
         script = pkgs.writeShellApplication {

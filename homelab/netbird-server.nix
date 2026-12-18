@@ -27,6 +27,8 @@
   ...
 }: let
   cfg = config.homelab.netbird-server;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -169,8 +171,10 @@ in {
     };
     users.groups.netbird-mgmt = {};
 
+    homelab.activeUnits = ["netbird-management.service" "netbird-relay.service"];
+
     # Register dashboard IP on services dummy interface
-    homelab.serviceIPs = [cfg.ip];
+    homelab.serviceIPs = lib.mkIf active [cfg.ip];
     networking.hosts.${cfg.ip} = [dashboardDomain];
 
     # Allow HTTPS on VPN interface for dashboard access
@@ -384,7 +388,7 @@ in {
     services.nginx.virtualHosts."metrics".locations."/metrics/netbird-mgmt".proxyPass = "http://127.0.0.1:${toString cfg.port.metrics}/metrics";
     services.nginx.virtualHosts."metrics".locations."/metrics/netbird-relay".proxyPass = "http://127.0.0.1:${toString cfg.port.relayMetrics}/metrics";
 
-    homelab.scrapeTargets = [
+    homelab.scrapeTargets = lib.mkIf active [
       {
         job = "netbird-mgmt";
         metricsPath = "/metrics/netbird-mgmt";
@@ -395,7 +399,7 @@ in {
       }
     ];
 
-    homelab.alerts.netbird = [
+    homelab.alerts.netbird = lib.mkIf active [
       {
         alert = "NetbirdManagementDown";
         expr = ''up{job="netbird-mgmt"} == 0'';
@@ -418,7 +422,7 @@ in {
       }
     ];
 
-    homelab.dashboardEntries = [
+    homelab.dashboardEntries = lib.mkIf active [
       {
         name = "Netbird";
         url = "https://${dashboardDomain}";
@@ -436,7 +440,7 @@ in {
       }
     ];
 
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Netbird Management";
         script = pkgs.writeShellApplication {

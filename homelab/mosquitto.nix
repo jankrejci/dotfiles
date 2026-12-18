@@ -6,6 +6,8 @@
   ...
 }: let
   cfg = config.homelab.mosquitto;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
 in {
   options.homelab.mosquitto = {
     enable = lib.mkOption {
@@ -34,8 +36,10 @@ in {
       ];
     };
 
+    homelab.activeUnits = ["mosquitto.service"];
+
     # Health check
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Mosquitto";
         script = pkgs.writeShellApplication {
@@ -50,7 +54,7 @@ in {
     ];
 
     # Alert
-    homelab.alerts.mosquitto = [
+    homelab.alerts.mosquitto = lib.mkIf active [
       {
         alert = "MosquittoDown";
         expr = ''node_systemd_unit_state{name="mosquitto.service",state="active",host="${config.homelab.host.hostName}"} == 0'';

@@ -19,6 +19,8 @@
   ...
 }: let
   cfg = config.homelab.sso-proxy;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   domain = global.domain;
   dexDomain = "${config.homelab.dex.subdomain}.${domain}";
@@ -109,8 +111,10 @@ in {
       serviceConfig.RestartSec = 5;
     };
 
+    homelab.activeUnits = ["oauth2-proxy.service"];
+
     # Health check
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "SSO Proxy";
         script = pkgs.writeShellApplication {
@@ -124,7 +128,7 @@ in {
       }
     ];
 
-    homelab.alerts.sso-proxy = [
+    homelab.alerts.sso-proxy = lib.mkIf active [
       {
         alert = "SsoProxyDown";
         expr = ''node_systemd_unit_state{name="oauth2-proxy.service",state="active",host="${config.homelab.host.hostName}"} == 0'';

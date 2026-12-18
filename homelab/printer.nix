@@ -63,6 +63,8 @@
   ...
 }: let
   cfg = config.homelab.printer;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   printerDomain = "${cfg.subdomain}.${global.domain}";
@@ -91,7 +93,9 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    homelab.serviceIPs = [cfg.ip];
+    homelab.activeUnits = ["ipp-usb.service"];
+
+    homelab.serviceIPs = lib.mkIf active [cfg.ip];
     networking.hosts.${cfg.ip} = [printerDomain];
 
     # Allow HTTPS on VPN interface only
@@ -144,7 +148,7 @@ in {
     systemd.services.nginx.after = ["sys-subsystem-net-devices-services.device"];
 
     # Alert when ipp-usb service goes down
-    homelab.alerts.printer = [
+    homelab.alerts.printer = lib.mkIf active [
       {
         alert = "IppUsbDown";
         expr = ''node_systemd_unit_state{name="ipp-usb.service",state="active",host="${config.homelab.host.hostName}"} == 0'';
@@ -157,7 +161,7 @@ in {
       }
     ];
 
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "IPP-USB";
         script = pkgs.writeShellApplication {

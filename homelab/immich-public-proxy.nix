@@ -9,6 +9,8 @@
   ...
 }: let
   cfg = config.homelab.immich-public-proxy;
+  # Stopped on the standby twin, see homelab/standby.nix.
+  active = !config.homelab.standby;
   global = config.homelab.global;
   services = config.homelab.services;
   domain = global.domain;
@@ -52,8 +54,10 @@ in {
       }
     ];
 
+    homelab.activeUnits = ["immich-public-proxy.service"];
+
     # Register IP for services dummy interface
-    homelab.serviceIPs = [cfg.ip];
+    homelab.serviceIPs = lib.mkIf active [cfg.ip];
     networking.hosts.${cfg.ip} = [shareDomain];
 
     # Immich Public Proxy - allows public sharing without exposing Immich
@@ -97,7 +101,7 @@ in {
       };
     };
 
-    homelab.alerts.immich-public-proxy = [
+    homelab.alerts.immich-public-proxy = lib.mkIf active [
       {
         alert = "ImmichPublicProxyDown";
         expr = ''node_systemd_unit_state{name="immich-public-proxy.service",state="active",host="${config.homelab.host.hostName}"} == 0'';
@@ -110,7 +114,7 @@ in {
       }
     ];
 
-    homelab.healthChecks = [
+    homelab.healthChecks = lib.mkIf active [
       {
         name = "Immich Public Proxy";
         script = pkgs.writeShellApplication {
