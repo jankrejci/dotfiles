@@ -35,7 +35,7 @@ in {
             type = "btrfs";
             extraArgs = ["-f"];
             # Flat subvolumes so the service data in @immich and @jellyfin can
-            # be snapshotted and sent to the twin without the borg repositories.
+            # be snapshotted and sent to the twin one by one.
             subvolumes = {
               "@immich" = {
                 mountpoint = "/mnt/data/immich";
@@ -43,10 +43,6 @@ in {
               };
               "@jellyfin" = {
                 mountpoint = "/mnt/data/jellyfin";
-                inherit mountOptions;
-              };
-              "@borg-repos" = {
-                mountpoint = "/mnt/data/borg-repos";
                 inherit mountOptions;
               };
               # btrbk keeps the snapshots of this disk here, see

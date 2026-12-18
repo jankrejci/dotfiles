@@ -128,23 +128,19 @@ in {
 
     # The host declares the data disk itself, as m75q does through disko.
     (lib.mkIf (!dataDisk.legacyLayout) {
-      fileSystems =
-        lib.listToAttrs (map (dir:
-          lib.nameValuePair "/var/lib/immich/${dir}" (bindFrom "${dataDisk.dir}/immich/${dir}"))
-        mediaDirs)
-        // {"/var/lib/borg-repos" = bindFrom "${dataDisk.dir}/borg-repos";};
+      fileSystems = lib.listToAttrs (map (dir:
+        lib.nameValuePair "/var/lib/immich/${dir}" (bindFrom "${dataDisk.dir}/immich/${dir}"))
+      mediaDirs);
 
       # Without the data disk immich would write uploads into the empty
       # mount points on the system disk, so it waits for every bulk folder.
       systemd.services.immich-server.unitConfig.RequiresMountsFor =
         map (dir: "/var/lib/immich/${dir}") mediaDirs;
 
+      # No local borg repositories here. The snapshots on the data disk
+      # replace them, see docs/server-failover.md.
       systemd.tmpfiles.rules =
-        map (dir: "d ${dataDisk.dir}/immich/${dir} 0755 immich immich -") mediaDirs
-        ++ [
-          "d ${dataDisk.dir}/borg-repos 0755 root root -"
-          "d ${dataDisk.dir}/borg-repos/immich 0700 root root -"
-        ];
+        map (dir: "d ${dataDisk.dir}/immich/${dir} 0755 immich immich -") mediaDirs;
     })
 
     {
