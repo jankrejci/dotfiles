@@ -27,6 +27,133 @@
 }: let
   lib = inputs.nixpkgs.lib;
 
+  # The services both twin servers carry. Which of the two runs them is the
+  # host's homelab.standby, see docs/server-failover.md. Pinned IDs keep
+  # copied files meaning the same owner on both.
+  serverServices = {
+    serviceIds.enable = true;
+    # Shared infrastructure
+    mosquitto = {
+      enable = true;
+      port = 1883;
+    };
+    nginx.enable = true;
+    postgresql.enable = true;
+    redis.enable = true;
+    # Services
+    acme.wildcard = true;
+    blackbox-exporter = {
+      enable = true;
+      port = 9115;
+    };
+    dashboard = {
+      enable = true;
+      ip = "192.168.91.11";
+    };
+    healthCheck = {
+      enable = true;
+      ntfyUrl = "https://ntfy.krejci.io";
+      ntfyTopic = "system-health";
+    };
+    dex = {
+      enable = true;
+      ip = "192.168.91.7";
+      port = {
+        dex = 5556;
+        metrics = 5558;
+      };
+    };
+    grafana = {
+      enable = true;
+      ip = "192.168.91.2";
+      port = 3000;
+    };
+    home-assistant = {
+      enable = true;
+      ip = "192.168.91.13";
+      port = 8123;
+    };
+    immich = {
+      enable = true;
+      ip = "192.168.91.1";
+      port = 2283;
+    };
+    jellyfin = {
+      enable = true;
+      ip = "192.168.91.3";
+      port = 8096;
+    };
+    loki = {
+      enable = true;
+      port = {
+        loki = 3100;
+      };
+    };
+    memos = {
+      enable = true;
+      ip = "192.168.91.6";
+      port = 5230;
+    };
+    netbird-server = {
+      enable = true;
+      ip = "192.168.91.9";
+      port.management = 8011;
+      port.metrics = 9096;
+      port.relayMetrics = 9097;
+    };
+    ntfy = {
+      enable = true;
+      ip = "192.168.91.4";
+      port = {
+        ntfy = 2586;
+        metrics = 9091;
+      };
+    };
+    printer = {
+      enable = true;
+      ip = "192.168.91.5";
+    };
+    prusa-obico = {
+      enable = true;
+      printerHost = "prusa";
+    };
+    immich-public-proxy = {
+      enable = true;
+      ip = "192.168.91.10";
+      port = 2284;
+      tunnel = true;
+    };
+    prometheus = {
+      enable = true;
+      ip = "192.168.91.8";
+      port = {
+        prometheus = 9090;
+        alertmanager = 9093;
+      };
+    };
+    vaultwarden = {
+      enable = true;
+      ip = "192.168.91.12";
+      port = 8222;
+      smtp.host = "smtp.protonmail.ch";
+    };
+    backup = {
+      remote.enable = true;
+      remote.server = "borg@vpsfree.nb.krejci.io";
+      remote.sshKey = "/root/.ssh/borg-backup-key";
+    };
+    sso-proxy = {
+      enable = true;
+      port = 4180;
+      callbackSubdomain = "zigbee";
+    };
+    zigbee2mqtt = {
+      enable = true;
+      ip = "192.168.91.14";
+      port = 8099;
+    };
+  };
+
   # Host definitions
   hosts = {
     ### Servers ###
@@ -88,114 +215,7 @@
       hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPEK336HnGuQlJl7d3XPw3zw4AhYGDLxx50ZbBuD+nu0";
       device = "/dev/sda";
       swapSize = "8G";
-      homelab = {
-        # The pinned numbers are this host's own, so nothing changes here.
-        serviceIds.enable = true;
-        # Shared infrastructure
-        mosquitto = {
-          enable = true;
-          port = 1883;
-        };
-        nginx.enable = true;
-        postgresql.enable = true;
-        redis.enable = true;
-        # Services
-        acme.wildcard = true;
-        blackbox-exporter = {
-          enable = true;
-          port = 9115;
-        };
-        dashboard = {
-          enable = true;
-          ip = "192.168.91.11";
-        };
-        healthCheck = {
-          enable = true;
-          ntfyUrl = "https://ntfy.krejci.io";
-          ntfyTopic = "system-health";
-        };
-        dex = {
-          enable = true;
-          ip = "192.168.91.7";
-          port = {
-            dex = 5556;
-            metrics = 5558;
-          };
-        };
-        grafana = {
-          enable = true;
-          ip = "192.168.91.2";
-          port = 3000;
-        };
-        home-assistant = {
-          enable = true;
-          ip = "192.168.91.13";
-          port = 8123;
-        };
-        immich = {
-          enable = true;
-          ip = "192.168.91.1";
-          port = 2283;
-        };
-        jellyfin = {
-          enable = true;
-          ip = "192.168.91.3";
-          port = 8096;
-        };
-        loki = {
-          enable = true;
-          port = {
-            loki = 3100;
-          };
-        };
-        memos = {
-          enable = true;
-          ip = "192.168.91.6";
-          port = 5230;
-        };
-        netbird-server = {
-          enable = true;
-          ip = "192.168.91.9";
-          port.management = 8011;
-          port.metrics = 9096;
-          port.relayMetrics = 9097;
-        };
-        ntfy = {
-          enable = true;
-          ip = "192.168.91.4";
-          port = {
-            ntfy = 2586;
-            metrics = 9091;
-          };
-        };
-        printer = {
-          enable = true;
-          ip = "192.168.91.5";
-        };
-        prusa-obico = {
-          enable = true;
-          printerHost = "prusa";
-        };
-        immich-public-proxy = {
-          enable = true;
-          ip = "192.168.91.10";
-          port = 2284;
-          tunnel = true;
-        };
-        prometheus = {
-          enable = true;
-          ip = "192.168.91.8";
-          port = {
-            prometheus = 9090;
-            alertmanager = 9093;
-          };
-        };
-        vaultwarden = {
-          enable = true;
-          ip = "192.168.91.12";
-          port = 8222;
-          smtp.host = "smtp.protonmail.ch";
-        };
+      homelab = lib.recursiveUpdate serverServices {
         tunnel = {
           enable = true;
           ip = "192.168.99.1";
@@ -206,22 +226,8 @@
           };
           peers = ["vpsfree"];
         };
-        backup = {
-          remote.enable = true;
-          remote.server = "borg@vpsfree.nb.krejci.io";
-          remote.sshKey = "/root/.ssh/borg-backup-key";
-          local.enable = true;
-        };
-        sso-proxy = {
-          enable = true;
-          port = 4180;
-          callbackSubdomain = "zigbee";
-        };
-        zigbee2mqtt = {
-          enable = true;
-          ip = "192.168.91.14";
-          port = 8099;
-        };
+        # Local borg stays here as part of the rollback until the reinstall.
+        backup.local.enable = true;
       };
       extraModules = [
         ../modules/headless.nix
@@ -230,9 +236,8 @@
       ];
     };
 
-    # Standby twin of thinkcenter. It runs no homelab services yet; it is the
-    # first btrfs host so service state can later be replicated with btrfs send.
-    # See docs/server-failover.md.
+    # Twin of thinkcenter. It carries the same services in standby until the
+    # rollover moves them here. See docs/server-failover.md.
     m75q = {
       hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM3avgDb3lHjuewN20pcBf03y9ZF1e+T+lmIs+ChXaCb";
       # The system disk sits in the 2.5" SATA bay like on thinkcenter. Confirm
@@ -240,9 +245,9 @@
       device = "/dev/sda";
       swapSize = "8G";
       filesystem = "btrfs";
-      homelab = {
-        # Files copied from thinkcenter keep their owners.
-        serviceIds.enable = true;
+      homelab = lib.recursiveUpdate serverServices {
+        # The data-owning services stay stopped until the rollover night.
+        standby = true;
         # Its own tunnel to vpsfree, so vpsfree can fall back to m75q when
         # thinkcenter is down and still reach it over SSH.
         tunnel = {
