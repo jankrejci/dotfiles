@@ -105,6 +105,10 @@ in {
 
     # ipp-usb exposes USB device on localhost with IPP Everywhere and eSCL
     services.ipp-usb.enable = true;
+    # The ipp-usb module turns CUPS on by default, but clients print through
+    # ipp-usb, so cupsd would only run with no queues. cups 2.4.20 also logs
+    # ownership errors at each start because /etc/cups is a symlink on NixOS.
+    services.printing.enable = false;
     boot.blacklistedKernelModules = ["usblp"];
     environment.etc."ipp-usb/ipp-usb.conf".text = ''
       [network]
