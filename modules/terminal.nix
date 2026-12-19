@@ -8,7 +8,19 @@
   pkgs,
   config,
   ...
-}: {
+}: let
+  # broot 1.61 declares a --help flag in the nushell function it generates,
+  # and nushell 0.117 refuses to parse that because every command already has
+  # one. The parse error takes the whole config.nu down with it. This is the
+  # home-manager integration with the flag stripped, so br --help now prints
+  # the help nushell generates from the signature. Go back to
+  # enableNushellIntegration once broot stops emitting the flag.
+  brNushell = pkgs.runCommand "br.nushell" {} ''
+    ${pkgs.unstable.broot}/bin/broot --print-shell-function nushell \
+      | sed -e 's/export def --env main/export def --env br/' \
+            -e '/^ *--help /d' -e '/if \$help /d' > $out
+  '';
+in {
   home.packages = with pkgs; [
     nerd-fonts.dejavu-sans-mono
     git-absorb # absorb git hunks within existing commits
@@ -58,6 +70,8 @@
           }
         ]
       }
+
+      source ${brNushell}
     '';
 
     extraEnv = ''
@@ -273,7 +287,8 @@
     enable = true;
     package = pkgs.unstable.broot;
     enableBashIntegration = true;
-    enableNushellIntegration = true;
+    # The br function for nushell comes from brNushell instead.
+    enableNushellIntegration = false;
     settings = {
       icon_theme = "nerdfont";
     };
