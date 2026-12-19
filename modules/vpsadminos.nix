@@ -23,6 +23,13 @@ with lib; {
   ];
   systemd.services.rpc-gssd.enable = false;
 
+  # The host kernel refuses the BPF program systemd attaches to cgroups for
+  # IP accounting, which logged an error for each unit start. Nothing reads
+  # the counters. The deny-all IPAddressDeny of systemd's own journald,
+  # logind, machined and udevd fails the same way and stays unenforced in
+  # this container, which this setting cannot change either way.
+  systemd.settings.Manager.DefaultIPAccounting = false;
+
   # Due to our restrictions in /sys, the default systemd-udev-trigger fails
   # on accessing PCI devices, etc. Override it to match only network devices.
   # In addition, boot.isContainer prevents systemd-udev-trigger.service from
