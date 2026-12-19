@@ -60,16 +60,20 @@ in {
           isolation: true,
         },
         show_banner: false,
-        keybindings: [
-          {
-            name: open_editor
-            modifier: control
-            keycode: char_e
-            mode: [vi_normal vi_insert emacs]
-            event: { send: OpenEditor}
-          }
-        ]
       }
+
+      # Appended rather than set inside the record above. Nushell 0.117 keeps
+      # its default bindings in this list, the tab completion menu among them,
+      # so assigning the list wholesale leaves tab doing nothing.
+      $env.config.keybindings ++= [
+        {
+          name: open_editor
+          modifier: control
+          keycode: char_e
+          mode: [vi_normal vi_insert emacs]
+          event: { send: OpenEditor}
+        }
+      ]
 
       source ${brNushell}
     '';
