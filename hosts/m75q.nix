@@ -1,6 +1,6 @@
 # Lenovo M75q server hardware overrides
 #
-# - AMD microcode and KVM module
+# - AMD microcode, KVM module and iGPU firmware
 # - NVMe data disk with the bulk service data at /mnt/data
 {...}: let
   # The installer stages the disk password here for both disks.
@@ -14,6 +14,10 @@
 in {
   hardware.cpu.amd.updateMicrocode = true;
   boot.kernelModules = ["kvm-amd"];
+
+  # The Renoir iGPU fails to initialize without its firmware blobs, which
+  # leaves no render node for hardware transcoding.
+  hardware.enableRedistributableFirmware = true;
 
   # The disk is named "data" with a "luks" partition so disko labels it
   # disk-data-luks and maps it to data. It holds more than immich, so it no
