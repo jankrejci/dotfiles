@@ -273,7 +273,9 @@ in {
   # out entirely. Every Pi here is headless, and the overlay grows the CMA pool
   # to 256MB, which its README says needs a 1GB board. On the 512MB Zero 2 W
   # that hung the firmware-loaded kernel before it mounted root, while the
-  # firmware framebuffer still gives a console on HDMI without it. A camera
+  # firmware framebuffer still gives a console on HDMI without it. With no
+  # display attached at boot, the firmware reports no framebuffers and the
+  # built-in bcm2708_fb driver logs a failed probe, which is expected. A camera
   # needs the CMA pool but not the display driver; a host whose camera
   # outgrows the 64MB default can size it with the standalone cma overlay. The
   # disable_fw_kms_setup option only tunes the handover to that driver, so it
