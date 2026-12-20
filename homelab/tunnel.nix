@@ -195,16 +195,21 @@ in {
               exit 1
             }
 
-            # Check handshake is recent
-            handshake=$(wg show wg0 latest-handshakes | awk '{print $2}')
-            if [ -n "$handshake" ] && [ "$handshake" != "0" ]; then
-              current_time=$(date +%s)
+            # Check the handshake of every peer is recent. A host with several
+            # peers gets one line per peer, so each is judged on its own. A
+            # peer that never completed a handshake reports 0 and is left to
+            # the ping below.
+            handshakes=$(wg show wg0 latest-handshakes | awk '{print $2}')
+            current_time=$(date +%s)
+            while read -r handshake; do
+              [ -n "$handshake" ] || continue
+              [ "$handshake" != "0" ] || continue
               age=$((current_time - handshake))
-              if [ "$age" -gt 180 ]; then
+              [ "$age" -le 180 ] || {
                 echo "Stale handshake ($age seconds)"
                 exit 1
-              fi
-            fi
+              }
+            done <<< "$handshakes"
 
             # Ping all peers
             ${lib.concatMapStringsSep "\n" (peerName: ''
